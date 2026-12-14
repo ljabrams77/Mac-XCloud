@@ -50,6 +50,14 @@ struct WebView: NSViewRepresentable {
         webView.layer?.backgroundColor = NSColor.black.cgColor
         webView.underPageBackgroundColor = .black
         browser.webView = webView
+        // The site changes page without reloading, so watch the address: wake
+        // the console as soon as Remote Play is opened.
+        context.coordinator.urlObservation = webView.observe(\.url) { [weak browser] view, _ in
+            MainActor.assumeIsolated {
+                guard let url = view.url, url.host == "play.xbox.com", url.path.contains("/remoteplay") else { return }
+                ConsoleWaker.wake { browser?.note($0) }
+            }
+        }
         webView.load(URLRequest(url: BrowserModel.homeURL))
         return webView
     }
@@ -73,6 +81,7 @@ struct WebView: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject {
         fileprivate let browser: BrowserModel
+        fileprivate var urlObservation: NSKeyValueObservation?
 
         init(browser: BrowserModel) {
             self.browser = browser

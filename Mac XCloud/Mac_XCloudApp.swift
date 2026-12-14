@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             browser.statusController = MenuBarStatusController(browser: browser)
         }
         browser.openMainWindow()
+        if !BrowserModel.isAutomatedCheck { AudioOutputRouter.shared.start() }
         handleLaunchArguments()
     }
 
@@ -155,6 +156,11 @@ struct Mac_XCloudApp: App {
             }
             CommandGroup(replacing: .newItem) {}
             ControllerCommands(browser: browser)
+            CommandMenu("Remote Play") {
+                Button("Wake Console Now") { ConsoleWaker.wake(userAsked: true) { browser.note($0) } }
+                Button("Set Wake Address…") { ConsoleWaker.promptForAddress() }
+            }
+            CommandMenu("Audio Output") { AudioOutputMenu() }
             CommandGroup(after: .toolbar) {
                 Button("Reload Page") { browser.reload() }
                     .keyboardShortcut("r", modifiers: .command)
