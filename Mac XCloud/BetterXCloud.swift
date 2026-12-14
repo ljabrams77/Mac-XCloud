@@ -3,7 +3,7 @@
 //  Mac XCloud
 //
 //  Injects the MIT-licensed Better xCloud userscript (https://github.com/redphx/better-xcloud)
-//  into xbox.com/play pages at document-start, and appends a small bridge
+//  into play.xbox.com (and legacy xbox.com/play) pages at document-start, and appends a small bridge
 //  (window.BxCBridge) so the native settings overlay can read and change its
 //  live settings.
 //
@@ -240,7 +240,7 @@ enum BetterXCloud {
         window.BX_FLAGS = Object.assign({}, window.BX_FLAGS || {}, {
           Debug: false,
           SafariWorkaround: true,
-          CheckForUpdate: true,
+          CheckForUpdate: false,
           EnableXcloudLogging: false,
           EnableWebGPURenderer: true\(nativeMkbAllowed ? ",\n  FeatureGates: { EnableMouseAndKeyboard: true }" : "")
         });
@@ -336,7 +336,9 @@ enum BetterXCloud {
       "use strict";
       try {
         var path = location.pathname || "";
-        if (location.hostname !== "www.xbox.com" || !(path.indexOf("/play") !== -1 || path.indexOf("/auth/msa") === 0)) return;
+        var oldSite = location.hostname === "www.xbox.com" && (path.indexOf("/play") !== -1 || path.indexOf("/auth/msa") === 0);
+        var newSite = location.hostname === "play.xbox.com" && path.indexOf("/migration/") !== 0;
+        if (!oldSite && !newSite) return;
         var element = null;
         function current() { return element && element.isConnected ? element : null; }
         function post(enter) {
@@ -1568,7 +1570,7 @@ enum BetterXCloud {
           "use strict";
           try {
             var __p = location.pathname || "";
-            var __ok = location.hostname === "www.xbox.com" && (__p === "/play" || __p.indexOf("/play/") === 0 || __p.indexOf("/auth/msa") === 0 || /\\/play\\/?$/.test(__p));
+            var __ok = (location.hostname === "www.xbox.com" && (__p === "/play" || __p.indexOf("/play/") === 0 || __p.indexOf("/auth/msa") === 0 || /\\/play\\/?$/.test(__p))) || (location.hostname === "play.xbox.com" && __p.indexOf("/migration/") !== 0);
             if (!__ok) return;
             \(inputAdapterScript)
             \(cleaned)

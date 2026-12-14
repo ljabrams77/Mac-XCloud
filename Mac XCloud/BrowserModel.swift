@@ -77,7 +77,7 @@ struct StreamTelemetry: Equatable {
 
 @MainActor
 final class BrowserModel: ObservableObject {
-    static let homeURL = URL(string: "https://www.xbox.com/play")!
+    static let homeURL = URL(string: "https://play.xbox.com/")!
 
     @Published private(set) var isLoading = true
     @Published private(set) var loadPhase: BrowserLoadPhase = .initialLoading
@@ -1577,7 +1577,7 @@ final class BrowserModel: ObservableObject {
 
     /// Handles a `macxcloud://` URL opened from Finder, a browser link,
     /// the `open` command, Raycast, etc. Formats:
-    ///   macxcloud://home              → xbox.com/play
+    ///   macxcloud://home              → play.xbox.com
     ///   macxcloud://play/<productId>  → launch that game's stream directly
     ///   macxcloud://resume            → re-open the last played game
     /// Returns false for anything it does not understand.
@@ -1641,7 +1641,7 @@ final class BrowserModel: ObservableObject {
             note("Already streaming this game")
             return
         }
-        let launch = URL(string: "https://www.xbox.com/play/launch/\(id)")
+        let launch = URL(string: "https://play.xbox.com/stream/\(id)")
         if let launch { webView?.load(URLRequest(url: launch)) }
         note("Launching game \(id) via deep link")
     }

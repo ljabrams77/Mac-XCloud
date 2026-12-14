@@ -102,7 +102,7 @@ struct WebView: NSViewRepresentable {
             var bridgeReady = typeof window.BxCBridge === 'object';
             /* Better xCloud (and its bridge) only runs on xbox.com/play; any
                other page is ready as soon as it has rendered. */
-            var needsBridge = host === 'www.xbox.com' && /\/play(\/|$)/.test(location.pathname || '');
+            var needsBridge = host === 'play.xbox.com' || (host === 'www.xbox.com' && /\/play(\/|$)/.test(location.pathname || ''));
             var rendered = !!(document.body && document.body.childElementCount > 0);
             var ready = isAuth ? hasAuthForm : (needsBridge ? hasXboxShell && bridgeReady : rendered);
             if (!interactive || !ready) return;

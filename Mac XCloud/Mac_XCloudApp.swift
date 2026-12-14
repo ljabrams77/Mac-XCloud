@@ -13,12 +13,8 @@ import Sparkle
 /// Sparkle checks for updates automatically on launch and hourly
 /// (SUEnableAutomaticChecks / SUScheduledCheckInterval in Config/Info.plist).
 enum UpdaterService {
-    #if DEBUG
-    /// Development builds never update themselves over the release.
+    /// This fork never updates itself: the upstream feed would replace it.
     private static let startsAutomatically = false
-    #else
-    private static let startsAutomatically = true
-    #endif
 
     static let controller = SPUStandardUpdaterController(
         startingUpdater: startsAutomatically,
@@ -167,7 +163,7 @@ struct Mac_XCloudApp: App {
                 Button("Forward") { browser.goForward() }
                     .keyboardShortcut("]", modifiers: .command)
                 Divider()
-                Button("Go to xbox.com/play") { browser.loadHome() }
+                Button("Go to play.xbox.com") { browser.loadHome() }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                 Divider()
                 Button { browser.showReport.toggle() } label: { DiagnosticsMenuLabel(browser: browser) }

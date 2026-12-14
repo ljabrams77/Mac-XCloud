@@ -372,7 +372,7 @@ struct GeneralSettingsPage: View {
     var body: some View {
         SettingsPage("General") {
             if !model.bridgeAvailable {
-                SettingsWarning(text: "Cloud settings load once xbox.com/play has finished loading in the main window.",
+                SettingsWarning(text: "Cloud settings load once play.xbox.com has finished loading in the main window.",
                                 symbol: "info.circle.fill", tint: .blue)
             }
             SettingsGroup("Server", footer: "Automatic measures every Xbox server from this network and uses the fastest. Changes apply to your next game.") {
@@ -553,7 +553,7 @@ struct SiteSettingsPage: View {
     @State private var showMore = false
 
     var body: some View {
-        SettingsPage("Xbox Website", subtitle: "How xbox.com/play looks and behaves inside Mac Xcloud.") {
+        SettingsPage("Xbox Website", subtitle: "How play.xbox.com looks and behaves inside Mac Xcloud.") {
             SettingsGroup("Appearance") {
                 BxSettingRow(model: model, id: "ui.theme", label: "Background", note: nil)
                 Divider()
