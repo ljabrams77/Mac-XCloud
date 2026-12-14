@@ -262,6 +262,16 @@ extension WebView.Coordinator: WKUIDelegate {
         return nil
     }
 
+    /// Party and game chat. The microphone is offered to Xbox pages only; the
+    /// camera never is. macOS still asks the user the first time.
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        let host = origin.host.lowercased()
+        let isXbox = host == "xbox.com" || host.hasSuffix(".xbox.com")
+        decisionHandler(isXbox && origin.protocol == "https" && type == .microphone ? .grant : .deny)
+    }
+
     // Pointer lock. WKWebView denies every request unless its UI delegate
     // grants it through this (private, long-standing) WebKit hook; without it
     // neither Xbox's native keyboard & mouse nor Better xCloud's virtual

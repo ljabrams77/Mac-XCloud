@@ -313,6 +313,30 @@ enum BetterXCloud {
             return start.apply(this, arguments);
           };
         });
+        // Party chat plays over WebRTC: never suspend during a call or while
+        // the microphone is open.
+        var peers = [];
+        var microphones = [];
+        if (window.RTCPeerConnection) {
+          var Peer = window.RTCPeerConnection;
+          window.RTCPeerConnection = class extends Peer {
+            constructor(configuration) { super(configuration); peers.push(this); }
+          };
+        }
+        var media = navigator.mediaDevices;
+        if (media && media.getUserMedia) {
+          var getUserMedia = media.getUserMedia.bind(media);
+          media.getUserMedia = function (constraints) {
+            return getUserMedia(constraints).then(function (stream) {
+              microphones.push.apply(microphones, stream.getAudioTracks());
+              return stream;
+            });
+          };
+        }
+        function chatting() {
+          return microphones.some(function (track) { return track.readyState === "live"; })
+            || peers.some(function (peer) { return peer.connectionState === "connected"; });
+        }
         // The site also loops a silent clip in a detached <audio> to "unlock"
         // sound, an iOS workaround that keeps the audio hardware running here.
         var play = HTMLMediaElement.prototype.play;
@@ -322,10 +346,11 @@ enum BetterXCloud {
         };
         setInterval(function () {
           var now = performance.now();
+          var busy = streaming() || chatting();
           contexts.forEach(function (context) {
-            if (context.state === "running" && !context.__xcgLive && !streaming() && now > context.__xcgBusyUntil) {
+            if (context.state === "running" && !context.__xcgLive && !busy && now > context.__xcgBusyUntil) {
               context.suspend().catch(function () {});
-            } else if (context.state === "suspended" && (context.__xcgLive || streaming())) {
+            } else if (context.state === "suspended" && (context.__xcgLive || busy)) {
               context.resume().catch(function () {});
             }
           });

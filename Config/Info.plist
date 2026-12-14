@@ -22,6 +22,8 @@
 	<string>Mac Xcloud uses this to play the game's sound on the output you choose. Nothing is recorded or saved.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Mac Xcloud contacts your Home Assistant to turn your console on.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mac Xcloud uses the microphone for Xbox party and game chat.</string>
 	<key>SUAutomaticallyUpdate</key>
 	<false/>
 	<key>SUEnableAutomaticChecks</key>
