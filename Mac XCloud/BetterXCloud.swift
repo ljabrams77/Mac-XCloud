@@ -271,8 +271,69 @@ enum BetterXCloud {
         //    the mouse is idle (native side enables/disables this).
         scripts.append(WKUserScript(source: cursorHideScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
+        // 8. Let the Mac's audio hardware rest between Xbox's menu sounds.
+        scripts.append(WKUserScript(source: idleAudioScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+
         return scripts
     }
+    /// play.xbox.com keeps a Web Audio context running for its menu sounds,
+    /// which costs about a third of a CPU core while the app just sits there.
+    /// Suspend it when nothing is playing and wake it for the next sound.
+    /// Stream pages, and any context fed by a media element or live stream,
+    /// are left alone.
+    static let idleAudioScript = #"""
+    (function () {
+      "use strict";
+      try {
+        if (location.hostname !== "play.xbox.com" || !window.AudioContext) return;
+        var IDLE_MS = 3000;
+        var contexts = [];
+        var Native = window.AudioContext;
+        function streaming() { return /\/(stream|remoteplay)\/[^/]+/.test(location.pathname); }
+        window.AudioContext = class extends Native {
+          constructor(options) {
+            super(options);
+            this.__xcgBusyUntil = performance.now() + IDLE_MS;
+            contexts.push(this);
+          }
+          createMediaElementSource(element) { this.__xcgLive = true; return super.createMediaElementSource(element); }
+          createMediaStreamSource(stream) { this.__xcgLive = true; return super.createMediaStreamSource(stream); }
+        };
+        [window.AudioScheduledSourceNode, window.AudioBufferSourceNode].forEach(function (type) {
+          if (!type || !Object.prototype.hasOwnProperty.call(type.prototype, "start")) return;
+          var start = type.prototype.start;
+          type.prototype.start = function (when) {
+            var context = this.context;
+            if (contexts.indexOf(context) !== -1) {
+              var seconds = this.loop ? Infinity : ((this.buffer && this.buffer.duration) || 1);
+              var delay = Math.max(0, (when || 0) - context.currentTime);
+              context.__xcgBusyUntil = Math.max(context.__xcgBusyUntil, performance.now() + (delay + seconds) * 1000 + IDLE_MS);
+              if (context.state === "suspended") context.resume().catch(function () {});
+            }
+            return start.apply(this, arguments);
+          };
+        });
+        // The site also loops a silent clip in a detached <audio> to "unlock"
+        // sound, an iOS workaround that keeps the audio hardware running here.
+        var play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+          if (this.loop && !this.isConnected && String(this.src).indexOf("data:audio/") === 0) return Promise.resolve();
+          return play.apply(this, arguments);
+        };
+        setInterval(function () {
+          var now = performance.now();
+          contexts.forEach(function (context) {
+            if (context.state === "running" && !context.__xcgLive && !streaming() && now > context.__xcgBusyUntil) {
+              context.suspend().catch(function () {});
+            } else if (context.state === "suspended" && (context.__xcgLive || streaming())) {
+              context.resume().catch(function () {});
+            }
+          });
+        }, 2000);
+      } catch (e) { console.error("[XCG] idle audio failed", e); }
+    })();
+    """#
+
     /// The native side enables this when a controller is connected. After 2.5s
     /// of no mouse movement the cursor hides; any movement brings it back.
     static let cursorHideScript = #"""
