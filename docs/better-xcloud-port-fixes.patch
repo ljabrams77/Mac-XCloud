@@ -1,0 +1,183 @@
+diff --git a/src/modules/remote-play-manager.ts b/src/modules/remote-play-manager.ts
+index a3bf880..8c97977 100755
+--- a/src/modules/remote-play-manager.ts
++++ b/src/modules/remote-play-manager.ts
+@@ -70,6 +70,8 @@ export class RemotePlayManager {
+     private XHOME_TOKEN!: string;
+ 
+     private consoles!: Array<RemotePlayConsole>;
++    private consolesUpdatedAt = 0;
++    private refreshingConsoles = false;
+     private regions: Array<RemotePlayRegion> = [];
+ 
+     private constructor() {
+@@ -173,7 +175,7 @@ export class RemotePlayManager {
+     }
+ 
+     private async getConsolesList(callback: any) {
+-        if (this.consoles) {
++        if (this.consoles && Date.now() - this.consolesUpdatedAt < 15000) {
+             callback();
+             return;
+         }
+@@ -201,6 +203,7 @@ export class RemotePlayManager {
+                     continue;
+                 }
+ 
++                this.consolesUpdatedAt = Date.now();
+                 this.consoles = json.results;
+ 
+                 // Store working server
+@@ -227,6 +230,17 @@ export class RemotePlayManager {
+     }
+ 
+     togglePopup(force = null) {
++        // Refresh a stale console list so power state is current
++        if (this.isReady() && !this.refreshingConsoles && Date.now() - this.consolesUpdatedAt >= 15000) {
++            this.refreshingConsoles = true;
++            this.getConsolesList(() => {
++                this.refreshingConsoles = false;
++                this.consolesUpdatedAt = Date.now();
++                this.togglePopup(force);
++            });
++            return;
++        }
++
+         if (!this.isReady()) {
+             Toast.show(t('getting-consoles-list'));
+             return;
+@@ -241,6 +255,6 @@ export class RemotePlayManager {
+     }
+ 
+     isReady() {
+-        return this.consoles !== null;
++        return Array.isArray(this.consoles);
+     }
+ }
+diff --git a/src/modules/settings-manager.ts b/src/modules/settings-manager.ts
+index a437589..4b5b98e 100644
+--- a/src/modules/settings-manager.ts
++++ b/src/modules/settings-manager.ts
+@@ -177,6 +177,7 @@ export class SettingsManager {
+ 
+     private updateStreamElement(key: StreamPref, onChanges?: Set<SettingType['onChange']>, onChangeUis?: Set<SettingType['onChangeUi']>) {
+         const info = this.SETTINGS[key];
++        if (!info) return;
+ 
+         // Add events
+         if (info.onChangeUi) {
+diff --git a/src/utils/monkey-patches.ts b/src/utils/monkey-patches.ts
+index a5b685d..28b8b77 100755
+--- a/src/utils/monkey-patches.ts
++++ b/src/utils/monkey-patches.ts
+@@ -93,12 +93,13 @@ export function patchRtcDataChannels() {
+ }
+ 
+ export function sdpRewritePrefs(): SdpRewrite {
+-    const maxVideoBitrateDef = getGlobalPrefDefinition(GlobalPref.STREAM_MAX_VIDEO_BITRATE) as Extract<SettingDefinition, { min: number }>;
+     const maxVideoBitrate = getGlobalPref(GlobalPref.STREAM_MAX_VIDEO_BITRATE);
++    const codec = getGlobalPref(GlobalPref.STREAM_CODEC_PROFILE);
+ 
+     return {
+-        codec: getGlobalPref(GlobalPref.STREAM_CODEC_PROFILE),
+-        maxVideoBitrateKbps: maxVideoBitrate < maxVideoBitrateDef.max ? Math.round(maxVideoBitrate / 1000) : null,
++        // Mac Xcloud: "default" means high, and a bitrate of 0 means unlimited
++        codec: codec === 'default' ? 'high' as typeof codec : codec,
++        maxVideoBitrateKbps: maxVideoBitrate > 0 ? Math.round(maxVideoBitrate / 1000) : null,
+     };
+ }
+ 
+diff --git a/src/utils/settings-storages/global-settings-storage.ts b/src/utils/settings-storages/global-settings-storage.ts
+index 63d4bc7..752fbdd 100755
+--- a/src/utils/settings-storages/global-settings-storage.ts
++++ b/src/utils/settings-storages/global-settings-storage.ts
+@@ -18,54 +18,17 @@ function getSupportedCodecProfiles() {
+         default: t('default'),
+     };
+ 
++    // Mac Xcloud: WebKit under-reports H.264 profiles, so always offer all three
+     if (!('getCapabilities' in RTCRtpReceiver)) {
++        options[CodecProfile.LOW] = t('visual-quality-low');
++        options[CodecProfile.NORMAL] = t('visual-quality-normal');
++        options[CodecProfile.HIGH] = t('visual-quality-high');
+         return options;
+     }
+ 
+-    let hasLowCodec = false;
+-    let hasNormalCodec = false;
+-    let hasHighCodec = false;
+-
+-    const codecs = RTCRtpReceiver.getCapabilities('video')!.codecs;
+-    for (let codec of codecs) {
+-        if (codec.mimeType.toLowerCase() !== 'video/h264' || !codec.sdpFmtpLine) {
+-            continue;
+-        }
+-
+-        const fmtp = codec.sdpFmtpLine.toLowerCase();
+-        if (fmtp.includes('profile-level-id=4d')) {
+-            hasHighCodec = true;
+-        } else if (fmtp.includes('profile-level-id=42e')) {
+-            hasNormalCodec = true;
+-        } else if (fmtp.includes('profile-level-id=420')) {
+-            hasLowCodec = true;
+-        }
+-    }
+-
+-    if (hasLowCodec) {
+-        if (!hasNormalCodec && !hasHighCodec) {
+-            options[CodecProfile.DEFAULT] = `${t('visual-quality-low')} (${t('default')})`;
+-        } else {
+-            options[CodecProfile.LOW] = t('visual-quality-low');
+-        }
+-    }
+-
+-    if (hasNormalCodec) {
+-        if (!hasLowCodec && !hasHighCodec) {
+-            options[CodecProfile.DEFAULT] = `${t('visual-quality-normal')} (${t('default')})`;
+-        } else {
+-            options[CodecProfile.NORMAL] = t('visual-quality-normal');
+-        }
+-    }
+-
+-    if (hasHighCodec) {
+-        if (!hasLowCodec && !hasNormalCodec) {
+-            options[CodecProfile.DEFAULT] = `${t('visual-quality-high')} (${t('default')})`;
+-        } else {
+-            options[CodecProfile.HIGH] = t('visual-quality-high');
+-        }
+-    }
+-
++    options[CodecProfile.LOW] = t('visual-quality-low');
++    options[CodecProfile.NORMAL] = t('visual-quality-normal');
++    options[CodecProfile.HIGH] = t('visual-quality-high');
+     return options;
+ }
+ 
+@@ -159,7 +122,7 @@ export class GlobalSettingsStorage extends BaseSettingsStorage<GlobalPref> {
+ 
+         [GlobalPref.STREAM_CODEC_PROFILE]: {
+             label: t('visual-quality'),
+-            default: CodecProfile.DEFAULT,
++            default: CodecProfile.HIGH,
+             options: getSupportedCodecProfiles(),
+             ready: (setting: SettingDefinition) => {
+                 const options = (setting as any).options;
+@@ -307,15 +270,15 @@ export class GlobalSettingsStorage extends BaseSettingsStorage<GlobalPref> {
+             label: t('bitrate-video-maximum'),
+             note: '⚠️ ' + t('unexpected-behavior'),
+             default: 0,
+-            min: 1024 * 100,
++            min: 0,
+             max: 15 * 1024 * 1000,
+             transformValue: {
+                 get(value) {
+-                    return value === 0 ? this.max : value;
++                    return value;
+                 },
+ 
+                 set(value) {
+-                    return value === this.max ? 0 : value;
++                    return value;
+                 },
+             },
+             params: {
