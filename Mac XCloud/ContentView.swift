@@ -12,23 +12,55 @@ import SwiftUI
 /// double-click to zoom (maximize into available space). Traffic lights stay
 /// clickable because they're window-level buttons layered above this strip.
 final class WindowDragStripView: NSView {
+    private var monitor: Any?
+    private var pressedAt: NSPoint?
+
+    /// Over the game window, clicks go straight through to the page: Xbox's
+    /// toolbar buttons sit under this strip, and only a drag moves the window.
+    /// Elsewhere (Settings) the strip is an ordinary view behind the controls.
+    var passesClicks = false
+
+    override func hitTest(_ point: NSPoint) -> NSView? { passesClicks ? nil : super.hitTest(point) }
+
     override func mouseDown(with event: NSEvent) {
-        if event.clickCount >= 2 {
-            window?.performZoom(nil)
-        }
-        // Single press: do nothing here; dragging is handled in mouseDragged
-        // so double-clicks aren't swallowed by the drag tracking loop.
+        if event.clickCount >= 2 { window?.performZoom(nil) }
     }
 
     override func mouseDragged(with event: NSEvent) {
-        if event.clickCount < 2 {
-            window?.performDrag(with: event)
+        if event.clickCount < 2 { window?.performDrag(with: event) }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        guard window != nil, passesClicks else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged]) { [weak self] event in
+            MainActor.assumeIsolated { self?.follow(event) ?? event }
         }
+    }
+
+    private func follow(_ event: NSEvent) -> NSEvent? {
+        guard let window, event.window === window else { return event }
+        if event.type == .leftMouseDown {
+            pressedAt = bounds.contains(convert(event.locationInWindow, from: nil)) ? event.locationInWindow : nil
+        } else if let start = pressedAt,
+                  hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y) > 4 {
+            pressedAt = nil
+            window.performDrag(with: event)
+            return nil
+        }
+        return event
     }
 }
 
 struct WindowDragStrip: NSViewRepresentable {
-    func makeNSView(context: Context) -> WindowDragStripView { WindowDragStripView() }
+    var passesClicks = false
+    func makeNSView(context: Context) -> WindowDragStripView {
+        let view = WindowDragStripView()
+        view.passesClicks = passesClicks
+        return view
+    }
     func updateNSView(_ view: WindowDragStripView, context: Context) {}
 }
 
@@ -92,7 +124,7 @@ struct ContentView: View {
         // The drag strip replaces the hidden title bar; in full screen there
         // is nothing to drag and it would only swallow clicks on the game.
         .overlay(alignment: .top) {
-            if !browser.isFullscreen { WindowDragStrip().frame(height: 28).frame(maxWidth: .infinity) }
+            if !browser.isFullscreen { WindowDragStrip(passesClicks: true).frame(height: 28).frame(maxWidth: .infinity) }
         }
         .overlay(alignment: .top) {
             if let offer = browser.setupOffer {
