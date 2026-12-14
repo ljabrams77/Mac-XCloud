@@ -11,11 +11,18 @@ import WebKit
 struct WebView: NSViewRepresentable {
     @ObservedObject var browser: BrowserModel
 
+    /// The installed Safari's version, which matches the system's WebKit.
+    private static let safariVersion: String =
+        Bundle(path: "/Applications/Safari.app")?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "26.0"
+
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         // The persistent default store keeps the Microsoft sign-in across
         // app relaunches.
         config.websiteDataStore = .default()
+        // WKWebView's default User-Agent has no Safari token, and play.xbox.com
+        // then drops a Remote Play stream the moment it opens. Identify as Safari.
+        config.applicationNameForUserAgent = "Version/\(Self.safariVersion) Safari/605.1.15"
 
         let contentController = WKUserContentController()
         #if DEBUG
