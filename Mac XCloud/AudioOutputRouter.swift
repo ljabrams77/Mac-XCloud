@@ -17,7 +17,7 @@ final class AudioOutputRouter: ObservableObject {
     }
 
     private static let defaultsKey = "xcgAudioOutputUID"
-    private static let routePrefix = "xcg.route."
+    static let routePrefix = "xcg.route."
 
     @Published private(set) var devices: [Device] = []
     @Published private(set) var problem: String?
@@ -109,12 +109,12 @@ final class AudioOutputRouter: ObservableObject {
 
     // MARK: Core Audio lookups
 
-    private static func address(_ selector: AudioObjectPropertySelector,
+    static func address(_ selector: AudioObjectPropertySelector,
                                 scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
-    private static func ids(_ selector: AudioObjectPropertySelector) -> [AudioObjectID] {
+    static func ids(_ selector: AudioObjectPropertySelector) -> [AudioObjectID] {
         var address = address(selector)
         var size: UInt32 = 0
         let system = AudioObjectID(kAudioObjectSystemObject)
@@ -124,7 +124,7 @@ final class AudioOutputRouter: ObservableObject {
         return result
     }
 
-    private static func string(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {
+    static func string(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {
         var address = address(selector)
         var value: Unmanaged<CFString>?
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)

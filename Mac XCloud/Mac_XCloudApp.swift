@@ -161,6 +161,7 @@ struct Mac_XCloudApp: App {
                 Button("Set Wake Address…") { ConsoleWaker.promptForAddress() }
             }
             CommandMenu("Audio Output") { AudioOutputMenu() }
+            CommandMenu("Microphone") { MicrophoneMenu { browser.evaluateJS($0) } }
             CommandGroup(after: .toolbar) {
                 Button("Reload Page") { browser.reload() }
                     .keyboardShortcut("r", modifiers: .command)

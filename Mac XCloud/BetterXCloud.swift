@@ -271,11 +271,48 @@ enum BetterXCloud {
         //    the mouse is idle (native side enables/disables this).
         scripts.append(WKUserScript(source: cursorHideScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
+        // Open the microphone picked in the Microphone menu.
+        scripts.append(WKUserScript(source: microphoneScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+
         // 8. Let the Mac's audio hardware rest between Xbox's menu sounds.
         scripts.append(WKUserScript(source: idleAudioScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         return scripts
     }
+    /// Device ids differ per page and only the page can open the mic, so the
+    /// menu's choice arrives as a device name. Names are readable only once
+    /// the mic is open: open the default, then swap to the chosen one.
+    static let microphoneScript = #"""
+    (function () {
+      "use strict";
+      try {
+        var media = navigator.mediaDevices;
+        if (location.hostname !== "play.xbox.com" || !media || !media.getUserMedia) return;
+        var open = media.getUserMedia.bind(media);
+        media.getUserMedia = function (constraints) {
+          var name = "";
+          try { name = localStorage.getItem("xcg.mic") || ""; } catch (e) {}
+          if (!name || !constraints || !constraints.audio) return open(constraints);
+          return open(constraints).then(function (first) {
+            return media.enumerateDevices().then(function (devices) {
+              var inputs = devices.filter(function (d) { return d.kind === "audioinput"; });
+              var wanted = inputs.find(function (d) { return d.label === name; })
+                || inputs.find(function (d) { return d.label.indexOf(name) !== -1; });
+              var track = first.getAudioTracks()[0];
+              if (!wanted || !track || track.getSettings().deviceId === wanted.deviceId) return first;
+              var audio = Object.assign({}, typeof constraints.audio === "object" ? constraints.audio : {},
+                                        { deviceId: { exact: wanted.deviceId } });
+              // WebKit allows one capture per kind, so release the first one.
+              first.getTracks().forEach(function (t) { t.stop(); });
+              return open(Object.assign({}, constraints, { audio: audio }))
+                .catch(function () { return open(constraints); });
+            });
+          });
+        };
+      } catch (e) { console.error("[XCG] microphone choice failed", e); }
+    })();
+    """#
+
     /// play.xbox.com keeps a Web Audio context running for its menu sounds,
     /// which costs about a third of a CPU core while the app just sits there.
     /// Suspend it when nothing is playing and wake it for the next sound.

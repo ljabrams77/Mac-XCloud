@@ -224,6 +224,7 @@ extension WebView.Coordinator: WKNavigationDelegate {
         browser.pageDidFinishLoading()
         browser.syncNavState()
         browser.resendGamepadPollingState()
+        webView.evaluateJavaScript(MicrophonePicker.shared.pageScript, completionHandler: nil)
         // Re-sync cursor auto-hide state with every fresh page load.
         let connected = !browser.report.nativeControllerIDs.isEmpty
         webView.evaluateJavaScript("window.postMessage({ type: 'xcg-cursor-hide', enabled: \(connected) }, '*')", completionHandler: nil)
