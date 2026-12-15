@@ -61,7 +61,7 @@ Running in Apple's native `WKWebView`, stream video benefits from custom WebKit 
 - **Persistent Microsoft Authentication**: Dedicated cookie and local storage isolation keeps you signed in between launches.
 - **Native Settings**: A System Settings–style window with a searchable sidebar, plain-language options, live previews for motion and touch controls, and advanced tuning tucked away until you need it.
 - **Background Menu Bar Companion**: Quick menu bar status item with instant access to settings, trigger presets, and stream actions.
-- **Automatic Updates**: Built-in [Sparkle](https://sparkle-project.org/) framework delivers seamless background checks with detailed, versioned release notes.
+- **No In-App Updates (this fork)**: The update buttons are removed, because the original app's update feed would install its old xbox.com/play build over this play.xbox.com port. Update by building the fork from source.
 - **Mac Integration**: Games you play appear in Spotlight, in the Dock menu and in the menu bar's Recent Games. Shortcuts and Siri get "Play *game* in Mac Xcloud" and "Resume my game in Mac Xcloud".
 - **Game Setup Suggestions**: The first time you play a racing game or a shooter, a small banner offers the setup that suits it (motion steering with pedal triggers, or gyro aiming with a trigger break), saved for that game only. Not Now dismisses it; suggestions can be turned off in Settings › Game Profiles.
 - **Deep Links**: `macxcloud://play/<game-id>` launches a game directly, `macxcloud://resume` reopens your last game, and `macxcloud://home` returns to the start page. Works from the Terminal (`open "macxcloud://…"`), Raycast, Alfred, Shortcuts, or browser links. The current game's ID is shown in the Diagnostics panel with a copy button.

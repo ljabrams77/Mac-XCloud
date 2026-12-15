@@ -7,36 +7,10 @@
 
 import SwiftUI
 import Combine
-import Sparkle
 
-/// Shared Sparkle updater used by the app menu and the menu-bar menu.
-/// Sparkle checks for updates automatically on launch and hourly
-/// (SUEnableAutomaticChecks / SUScheduledCheckInterval in Config/Info.plist).
-enum UpdaterService {
-    /// This fork never updates itself: the upstream feed would replace it.
-    private static let startsAutomatically = false
-
-    static let controller = SPUStandardUpdaterController(
-        startingUpdater: startsAutomatically,
-        updaterDelegate: nil,
-        userDriverDelegate: nil
-    )
-
-    static func checkForUpdates() {
-        controller.checkForUpdates(nil)
-    }
-}
-
-/// Menu item matching Sparkle's convention: enabled only when an update
-/// check is possible.
-struct CheckForUpdatesView: View {
-    var body: some View {
-        Button("Check for Updates…") {
-            UpdaterService.checkForUpdates()
-        }
-        .disabled(!UpdaterService.controller.updater.canCheckForUpdates)
-    }
-}
+/// This fork has no in-app updates. The original app's update feed serves
+/// builds for the old xbox.com/play site, so installing one would replace
+/// this play.xbox.com port. Update by building the fork from source.
 
 /// Owns the app's single model and its windows. The game window is created
 /// in AppKit at launch (see `BrowserModel.openMainWindow`), so SwiftUI never
@@ -145,9 +119,6 @@ struct Mac_XCloudApp: App {
         // so SwiftUI has no window group to open (or reopen) on its own.
         Settings { EmptyView() }
         .commands {
-            CommandGroup(after: .appInfo) {
-                CheckForUpdatesView()
-            }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { browser.openSettingsWindow() }
                     .keyboardShortcut(",", modifiers: .command)

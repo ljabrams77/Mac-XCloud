@@ -8,7 +8,6 @@
 //
 
 import AppKit
-import Sparkle
 import SwiftUI
 
 struct SettingsRootView: View {
@@ -367,7 +366,6 @@ struct BxSettingRow: View {
 struct GeneralSettingsPage: View {
     @EnvironmentObject private var browser: BrowserModel
     @ObservedObject var model: SettingsModel
-    @State private var automaticUpdates = UpdaterService.controller.updater.automaticallyChecksForUpdates
 
     var body: some View {
         SettingsPage("General") {
@@ -398,17 +396,6 @@ struct GeneralSettingsPage: View {
                 SettingsToggleRow(label: "Play games in full screen",
                                   note: "Full screen lets macOS turn on Game Mode: the game gets priority and controllers are read more often over Bluetooth. Leaves full screen when the game ends.",
                                   isOn: $browser.fullscreenForGames)
-            }
-            SettingsGroup("Updates") {
-                SettingsToggleRow(label: "Check for updates automatically", isOn: Binding(
-                    get: { automaticUpdates },
-                    set: { automaticUpdates = $0; UpdaterService.controller.updater.automaticallyChecksForUpdates = $0 }))
-                Divider()
-                SettingsRow("Mac Xcloud \(AboutSettingsPage.version)") {
-                    Button("Check Now") { UpdaterService.checkForUpdates() }
-                        .controlSize(.small)
-                        .disabled(!UpdaterService.controller.updater.canCheckForUpdates)
-                }
             }
         }
     }

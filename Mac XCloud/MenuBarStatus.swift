@@ -96,7 +96,6 @@ final class MenuBarStatusController: NSObject, NSMenuDelegate {
         menu.addItem(action(isFullscreen ? "Exit Full Screen" : "Enter Full Screen", #selector(toggleFullscreen)))
         menu.addItem(action("Reload Xbox Page", #selector(reload)))
         menu.addItem(.separator())
-        menu.addItem(action("Check for Updates…", #selector(checkForUpdates)))
         menu.addItem(action("Quit Mac Xcloud", #selector(quitApp), key: "q"))
     }
 
@@ -118,9 +117,6 @@ final class MenuBarStatusController: NSObject, NSMenuDelegate {
     @objc private func selectPreset(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let id = UUID(uuidString: raw) else { return }
         Task { await browser?.inputPresets.applyPreset(id: id) }
-    }
-    @objc private func checkForUpdates() {
-        UpdaterService.checkForUpdates()
     }
     @objc private func openMainWindow() { browser?.openMainWindow() }
     @objc private func openSettings() { browser?.openSettingsWindow() }

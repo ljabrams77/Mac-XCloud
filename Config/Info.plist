@@ -28,10 +28,6 @@
 	<false/>
 	<key>SUEnableAutomaticChecks</key>
 	<false/>
-	<key>SUFeedURL</key>
-	<string>https://arunyagoojar.github.io/Mac-XCloud/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>9KfbNKzcw3HvPuTfWQy8QqDj5fVXufLOYyqWJhG45/U=</string>
 	<key>SUScheduledCheckInterval</key>
 	<string>3600</string>
 </dict>
